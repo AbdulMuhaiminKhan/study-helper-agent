@@ -7,6 +7,7 @@
 // held out: look at them to report results, not to pick settings.
 import 'dotenv/config';
 import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../src/config.js';
 import { createEmbedder } from '../src/embed.js';
 import { extractPages } from '../src/extract.js';
@@ -15,7 +16,7 @@ import { rankBySimilarity } from '../src/retrieve.js';
 import { baselineChunks, rankByWordOverlap } from './baseline.js';
 
 const FLOOR = { found: 0.7, coveredRefused: 0.1 };
-const NOTES_DIR = new URL('../lecture_notes/', import.meta.url).pathname;
+const NOTES_DIR = fileURLToPath(new URL('../lecture_notes/', import.meta.url));
 const BASELINE_TOP_K = 3;
 
 const squash = (text) => text.replace(/\s+/g, ' ');

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { extractPages, stripRunningLines } from '../src/extract.js';
 
 test('removes a repeated footer but keeps the text around it', () => {
@@ -13,7 +14,7 @@ test('keeps a repeated line in the middle of pages', () => {
 });
 
 test('reads the sample PDF page by page, without its footer', async () => {
-  const file = new URL('../lecture_notes/andrew-ng-machine-learning-yearning.pdf', import.meta.url).pathname;
+  const file = fileURLToPath(new URL('../lecture_notes/andrew-ng-machine-learning-yearning.pdf', import.meta.url));
   const pages = await extractPages(file);
   assert.equal(pages.length, 118);
   assert.match(pages[19].text, /Precision/);

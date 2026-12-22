@@ -27,6 +27,14 @@ test('answers, saves the exchange, and carries it into the follow-up', async () 
   });
 });
 
+test('still returns the answer when it cannot be saved', async () => {
+  const store = memoryStore(index);
+  store.addInteraction = async () => { throw new Error('Redis is down'); };
+  const answer = await (await build(fakeGemini('Noise [1].'), store)).ask('What is overfitting?');
+  assert.equal(answer.text, 'Noise [1].');
+  assert.match(answer.historyError.message, /Redis is down/);
+});
+
 test('refuses an unrelated question without calling Gemini', async () => {
   const client = fakeGemini();
   assert.equal((await (await build(client)).ask('Capital of Australia?')).refused, true);

@@ -8,8 +8,11 @@ const HISTORY_LIMIT = 1000;
 
 export async function connectStore({ host, port, password }) {
   let wasReady = false;
+  let reported = false;
   const client = createClient({
     password,
+    // While Redis is down, fail at once instead of holding commands until it returns.
+    disableOfflineQueue: true,
     socket: {
       host,
       port,
@@ -17,9 +20,14 @@ export async function connectStore({ host, port, password }) {
       reconnectStrategy: (retries) => (wasReady ? Math.min(retries * 200, 2000) : false),
     },
   });
-  client.on('ready', () => { wasReady = true; });
+  client.on('ready', () => {
+    wasReady = true;
+    reported = false;
+  });
   client.on('error', (error) => {
-    if (wasReady) console.error('Redis error:', error.message);
+    if (!wasReady || reported) return; // report each outage once, not every reconnect attempt
+    reported = true;
+    console.error('Lost connection to Redis:', error.message);
   });
   try {
     await client.connect();

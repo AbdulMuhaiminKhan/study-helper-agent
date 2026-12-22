@@ -18,7 +18,7 @@ test('refuses without calling Gemini when search found nothing', async () => {
 });
 
 test('turns the not-covered signal into the refusal', async () => {
-  for (const reply of ['NOT_COVERED', ' **NOT_COVERED**.\n']) {
+  for (const reply of ['NOT_COVERED', ' **NOT_COVERED**.\n', 'NOT_COVERED: the notes only discuss recall.']) {
     const answer = await ask(fakeGemini(reply));
     assert.equal(answer.refused, true);
     assert.equal(answer.text, REFUSAL);
@@ -34,9 +34,10 @@ test('lists only the sources the answer cites, and flags made-up ones', async ()
 
 test('sends the excerpts, the rules and earlier turns', async () => {
   const client = fakeGemini('ok [1]');
-  await ask(client, { history: [{ question: 'Earlier?', answer: 'Before.' }] });
+  await ask(client, { history: [{ question: 'Earlier?', answer: 'Before [2], and after [1, 2].' }] });
   const [request] = client.requests;
   assert.deepEqual(request.contents.map(({ role }) => role), ['user', 'model', 'user']);
+  assert.equal(request.contents[1].parts[0].text, 'Before, and after.');
   assert.match(request.contents[2].parts[0].text, /\[1\] ml\.pdf, pages 20-21\nF1 is a harmonic mean\./);
   assert.match(request.config.systemInstruction, /NOT_COVERED/);
 });

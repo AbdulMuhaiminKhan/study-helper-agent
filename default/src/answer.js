@@ -29,7 +29,7 @@ export async function answerQuestion({ client, model, question, chunks, history 
         contents: [
           ...history.flatMap((turn) => [
             { role: 'user', parts: [{ text: turn.question }] },
-            { role: 'model', parts: [{ text: turn.answer }] },
+            { role: 'model', parts: [{ text: withoutCitations(turn.answer) }] },
           ]),
           { role: 'user', parts: [{ text: buildPrompt(question, chunks) }] },
         ],
@@ -40,7 +40,7 @@ export async function answerQuestion({ client, model, question, chunks, history 
 
   const text = response.text?.trim();
   if (!text) throw new Error('Gemini returned an empty answer.');
-  if (text.replace(/[^A-Z_]/gi, '') === NOT_COVERED) return refusal();
+  if (text.replace(/^[^A-Z]+/i, '').startsWith(NOT_COVERED)) return refusal();
 
   const cited = citedNumbers(text);
   return {
@@ -58,9 +58,14 @@ function buildPrompt(question, chunks) {
   return `Lecture note excerpts:\n\n${excerpts}\n\nQuestion: ${question}`;
 }
 
+const CITATION = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
+
+// Excerpts are numbered afresh for each question, so old numbers would point at the wrong ones.
+const withoutCitations = (text) => text.replace(CITATION, '').replace(/ +([.,;:])/g, '$1');
+
 /** Numbers cited as [1], [1][2] or [1, 2], without repeats, in order. */
 export function citedNumbers(text) {
-  const groups = text.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g);
+  const groups = text.matchAll(CITATION);
   const numbers = [...groups].flatMap(([, list]) => list.split(',').map(Number));
   return [...new Set(numbers)].sort((a, b) => a - b);
 }

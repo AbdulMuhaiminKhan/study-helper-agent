@@ -34,7 +34,9 @@ async function chat(agent) {
     if (question.toLowerCase() === 'exit') break;
     if (question) {
       try {
-        printAnswer(await agent.ask(question));
+        const answer = await agent.ask(question);
+        printAnswer(answer);
+        if (answer.historyError) console.error(`Not saved to history: ${answer.historyError.message}\n`);
       } catch (error) {
         console.error(`\nCould not answer: ${error.message}\n`);
       }

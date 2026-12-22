@@ -28,13 +28,18 @@ export async function createAgent({ store, embedder, client, model, topK, minSim
       });
       const answer = await answerQuestion({ client, model, question, chunks: found, history });
       if (!answer.refused) history = [...history, { question, answer: answer.text }].slice(-HISTORY_TURNS);
-      await store.addInteraction({
-        question,
-        response: answer.text,
-        refused: answer.refused,
-        sources: answer.sources.map(({ chunk }) => chunk.id),
-      });
-      return { ...answer, found };
+      let historyError = null;
+      try {
+        await store.addInteraction({
+          question,
+          response: answer.text,
+          refused: answer.refused,
+          sources: answer.sources.map(({ chunk }) => chunk.id),
+        });
+      } catch (error) {
+        historyError = error; // the answer is still good, so don't lose it
+      }
+      return { ...answer, found, historyError };
     },
   };
 }
