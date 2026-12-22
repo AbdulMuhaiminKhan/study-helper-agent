@@ -3,365 +3,138 @@
 </p>
 
 <p align="center">
-  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white">
-  <img alt="Gemini" src="https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-8E75B2?style=flat-square&logo=googlegemini&logoColor=white">
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-22.3%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="Gemini" src="https://img.shields.io/badge/Google%20Gemini-3.8%20Flash-8E75B2?style=flat-square&logo=googlegemini&logoColor=white">
   <img alt="Redis" src="https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green?style=flat-square">
 </p>
 
 <p align="center">
-  An autonomous AI agent that ingests your lecture notes and answers questions grounded in that material<br>
-  using <b>Google Gemini</b>, <b>Redis</b> and <b>RAG (Retrieval-Augmented Generation)</b>. If the answer isn't in your notes, it says so.
+  Ask questions about your own lecture notes and get answers with page citations.<br>
+  Semantic search finds the right passages, <b>Google Gemini</b> answers from them. If your notes don't cover it, it is told to say so.
 </p>
 
-## 📋 Features
+## What it does
 
-- ✅ **PDF & Text Ingestion** — Automatically extracts and chunks lecture notes
-- ✅ **Semantic Retrieval** — Finds relevant sections from your notes using similarity matching
-- ✅ **Grounded Responses** — Answers are always backed by actual lecture content with citations
-- ✅ **Persistent Storage** — Redis vector database stores all embeddings and interaction history
-- ✅ **Interactive CLI** — ReAct-style agent loop for natural conversation
-- ✅ **Docker Ready** — Fully containerized for easy deployment
-- ✅ **No Hallucination** — Explicitly refuses to answer questions not covered in notes
+- Reads PDF, TXT and Markdown notes and splits them into overlapping passages.
+- Finds passages by meaning, using embeddings, so a question doesn't have to use the same words as your notes.
+- Answers from those passages only, and lists the file and page of each source it cites.
+- Refuses when your notes don't cover the question.
+- Remembers the last three exchanges, so you can ask follow-ups such as "why does that happen?".
 
-## 🛠 Tech Stack
+Embeddings run on your own machine by default. Your question, the matching passages and the recent exchanges are sent to Gemini to write the answer.
 
-| Component | Technology |
-|-----------|-----------|
-| **AI Model** | Google Gemini 2.5 Flash |
-| **Vector DB** | Redis (with persistence) |
-| **Runtime** | Node.js 18+ |
-| **RAG Framework** | Custom (pdf-parse + semantic chunking) |
-| **Container** | Docker & Docker Compose |
+## Quick start
 
-## 📦 Prerequisites
-
-- **Node.js** 18+ ([download](https://nodejs.org/))
-- **Docker & Docker Compose** ([install](https://docs.docker.com/get-docker/))
-- **Google Gemini API Key** (free, get from [Google AI Studio](https://aistudio.google.com/app/apikey))
-
-## 🚀 Quick Start
-
-### 1️⃣ Clone & Install
+You need [Node.js](https://nodejs.org/) 22.3 or newer, [Docker](https://docs.docker.com/get-docker/), and a [Gemini API key](https://aistudio.google.com/app/apikey).
 
 ```bash
 git clone https://github.com/AbdulMuhaiminKhan/study-helper-agent.git
 cd study-helper-agent/default
 npm install
-```
-
-### 2️⃣ Configure Environment
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and add your Gemini API key:
-```env
-GEMINI_API_KEY=your_actual_api_key_here
-REDIS_HOST=localhost
-REDIS_PORT=6379
-NODE_ENV=development
-```
-
-### 3️⃣ Start Redis
-
-```bash
-docker compose up -d
-```
-
-Verify Redis is running:
-```bash
-docker compose ps
-```
-
-Expected output:
-```
-NAME                 IMAGE           STATUS
-study-helper-redis   redis:7-alpine  Up 2 seconds
-```
-
-### 4️⃣ Add Lecture Notes
-
-Place PDF or TXT files in `lecture_notes/`:
-```bash
-cp /path/to/lecture.pdf lecture_notes/
-# or
-cp /path/to/notes.txt lecture_notes/
-```
-
-### 5️⃣ Ingest Notes into Vector Database
-
-```bash
-npm run ingest
-```
-
-Output example:
-```
-Starting RAG ingestion pipeline...
-
-Processing: lecture.pdf
-  Extracted 42 chunks
-  ✓ Stored chunk 1/42
-  ✓ Stored chunk 2/42
-  ...
-✅ Ingestion complete! Total chunks: 42
-```
-
-### 6️⃣ Start the Agent
-
-```bash
+cp .env.example .env        # then add your Gemini key to .env
+docker compose up -d        # starts Redis
+npm run ingest              # indexes everything in lecture_notes/
 npm start
 ```
 
-You'll see:
-```
-🎓 AI Study Helper Agent Started
-Type your questions about lecture material. Type "exit" to quit.
+The first `npm run ingest` downloads the embedding model (about 90 MB). After that, indexing and search work offline; only the answers need Gemini.
 
-You: 
-```
+To use your own material, put files in `default/lecture_notes/` and run `npm run ingest` again. Only new or changed passages are embedded again. Restart `npm start` afterwards to load the new index.
 
-Ask questions like:
-- "What is machine learning according to my notes?"
-- "Summarize the lecture on neural networks"
-- "Explain backpropagation based on my lecture notes"
-- "exit" — to quit
-
-## 🏗 Architecture
+## How it works
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    User Question                             │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-                       ▼
-        ┌──────────────────────────────────┐
-        │  Text Similarity Matching        │
-        │  (Question vs. Stored Chunks)    │
-        └──────────────┬───────────────────┘
-                       │
-                       ▼
-        ┌──────────────────────────────────┐
-        │  Retrieve Top 3 Relevant Chunks  │
-        │  (from Redis)                    │
-        └──────────────┬───────────────────┘
-                       │
-                       ▼
-        ┌──────────────────────────────────┐
-        │  Inject Context into Prompt      │
-        │  + System Instructions           │
-        └──────────────┬───────────────────┘
-                       │
-                       ▼
-        ┌──────────────────────────────────┐
-        │  LLM Reasoning (Gemini)          │
-        │  Generate Grounded Response      │
-        └──────────────┬───────────────────┘
-                       │
-                       ▼
-        ┌──────────────────────────────────┐
-        │  Response with Citations         │
-        │  + Store in History (Redis)      │
-        └──────────────────────────────────┘
+lecture_notes/  ->  extract text per page  ->  split into passages  ->  embed  ->  Redis
+
+question  ->  embed  ->  rank all passages by cosine similarity
+                             |
+                             |-- best one below the cut-off  ->  refuse, no Gemini call
+                             |
+                             '-- top 5 passages  ->  Gemini  ->  answer with citations, or refuse
 ```
 
-## 📁 Project Structure
+- **Passages** are up to 800 characters of whole sentences, with up to 150 characters of overlap. Page headers and footers are removed first.
+- **Embeddings** come from [all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2), an English model. Set `EMBEDDING_PROVIDER=gemini` to use `gemini-embedding-2` instead, which is the better choice for notes in other languages.
+- **Search** compares the question with every passage in memory. That is exact and quick for a few thousand passages, so it needs no vector index. Redis stores the passages, their vectors and the question history.
+- **Refusals** happen in two places. Clearly unrelated questions are stopped by a similarity cut-off. For related topics that your notes don't answer, Gemini is told to refuse.
+- **Citations** are checked: only passages the answer cites are listed, and a citation to a source that doesn't exist triggers a warning.
 
-```
-study-helper-agent/
-├── default/
-│   ├── index.js                  # Main agent loop (ReAct pattern)
-│   ├── rag-ingest.js             # PDF/TXT ingestion & chunking pipeline
-│   ├── package.json              # Dependencies
-│   ├── docker-compose.yml        # Redis container config
-│   ├── .env.example              # Environment template
-│   ├── .env                       # Local config (git-ignored)
-│   ├── .gitignore                # Git exclusions
-│   ├── lecture_notes/            # Your PDFs & TXT files
-│   │   └── sample-ml-lecture.txt
-│   ├── .gemini/                  # Gemini API config
-│   │   └── GEMINI.md
-│   └── README.md                 # This file
-```
+## Search quality
 
-## 📊 How It Works
+`npm run eval` checks how often search finds the passage that answers a question, using the two sample files in `lecture_notes/`. Settings were chosen on 14 other questions, so these 30 are held out:
 
-### Ingestion (`npm run ingest`)
-1. Scans `lecture_notes/` for `.pdf` and `.txt` files
-2. Extracts text using `pdf-parse` (PDFs) or native file reading (TXT)
-3. Splits text into semantic chunks (~500 chars, by sentence boundaries)
-4. Stores each chunk in Redis hash: `lecture_chunks` with key format `filename:chunk_N`
-5. Clears old chunks on re-run to prevent duplicates
+| Held-out questions | Word overlap (version 1, top 3) | Semantic, top 3 | Semantic, top 5 (default) |
+|---|---|---|---|
+| All (30) | 0% | 73% | 80% |
+| Worded like the notes (12) | 0% | 83% | 92% |
+| Reworded (18) | 0% | 67% | 72% |
 
-### Querying (`npm start`)
-1. User enters a question
-2. Simple text similarity matching: counts overlapping words between question and stored chunks
-3. Retrieves top 3 chunks with highest similarity scores
-4. Injects chunks into system prompt with context
-5. Gemini generates response grounded in lecture material
-6. Stores Q&A pair in Redis history for future context
-7. Displays response with source citations
+Version 1 scored so low because it counted a match whenever a short word such as "a" appeared inside a question word, so most passages scored close to 100%. The table uses a copy of its search in `eval/baseline.js`. Running the original version 1 code on the same questions found 1 of 30.
 
-## 🔧 Development
+The similarity cut-off stopped 8 of 16 questions the notes don't cover, and none of the 30 they do. The other 8 are mostly machine learning topics missing from the notes, and rely on Gemini to refuse.
 
-### Watch Mode
-Auto-restart on file changes:
+What this does not show:
+
+- The question set is small and was written for this project, so treat the numbers as a guide.
+- It measures search only. The quality of Gemini's answers and refusals has not been measured.
+- `EMBEDDING_PROVIDER=gemini` has not been measured, and has no tuned cut-off. Run `EMBEDDING_PROVIDER=gemini npm run eval` with your key to compare.
+
+## Settings
+
+Set these in `default/.env`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` | | Required |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Model that writes the answers |
+| `EMBEDDING_PROVIDER` | `local` | `local` or `gemini`. Run `npm run ingest` after changing it |
+| `EMBEDDING_MODEL` | depends on provider | Another model for the chosen provider |
+| `TOP_K` | `5` | Passages given to Gemini per question |
+| `MIN_SIMILARITY` | `0.2` for the default model, otherwise `0` | Below this, refuse without calling Gemini |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `localhost`, `6379`, none | Redis connection |
+| `NOTES_DIR` | `lecture_notes` | Folder to read |
+| `LOCAL_MODEL_PATH` | | Folder with an already downloaded model |
+
+## Development
+
 ```bash
-npm run dev
+npm test                                              # no key, network or Redis needed
+TEST_REDIS_URL=redis://localhost:6379 npm test        # also tests Redis storage, using and clearing database 15
+npm run eval                                          # search quality
+npm run dev                                           # restart on file changes
 ```
 
-### Check Redis Data
-
-View all stored chunks:
-```bash
-docker exec study-helper-redis redis-cli hgetall lecture_chunks
-```
-
-View interaction history:
-```bash
-docker exec study-helper-redis redis-cli lrange agent_history 0 -1
-```
-
-Check Redis memory usage:
-```bash
-docker exec study-helper-redis redis-cli info memory
-```
-
-Clear all data:
-```bash
-docker exec study-helper-redis redis-cli flushall
-```
-
-## 🐛 Troubleshooting
-
-### "Cannot find module '@google/generative-ai'"
-```bash
-npm install
-```
-
-### "Connection refused" (Redis)
-Ensure Redis container is running:
-```bash
-docker compose up -d
-docker compose ps
-```
-
-### "GEMINI_API_KEY is undefined"
-1. Check `.env` file exists (copy from `.env.example` if missing)
-2. Verify API key is set: `echo $GEMINI_API_KEY`
-3. Restart the agent after updating `.env`
-
-### "No relevant lecture notes found"
-1. Ensure PDFs/TXTs are in `lecture_notes/` directory
-2. Run ingestion: `npm run ingest`
-3. Verify chunks were stored: `docker exec study-helper-redis redis-cli hlen lecture_chunks`
-
-### Agent returns "not covered in your lecture notes"
-This is intentional! The agent refuses to hallucinate. Only add lecture material to `lecture_notes/` that you want it to reference.
-
-### Redis volume not persisting between restarts
-Check volume exists:
-```bash
-docker volume ls | grep redis
-```
-
-If missing, recreate:
-```bash
-docker compose down -v
-docker compose up -d
-```
-
-## 📈 Performance Tips
-
-1. **Optimal chunk size**: Keep CHUNK_SIZE in `rag-ingest.js` at 500 for balance between granularity and retrieval speed
-2. **Large lectures**: 50+ PDFs may need Redis tuning or pagination
-3. **Faster retrieval**: Reduce TOP_K in `index.js` from 3 to 1-2 for speed vs. accuracy tradeoff
-4. **Memory**: Monitor with `docker stats study-helper-redis`
-
-## 🔐 Security Notes
-
-- **API Key**: Never commit `.env` to version control (already in `.gitignore`)
-- **Redis**: In production, bind Redis to localhost or use authentication
-- **Sensitive Material**: Be cautious ingesting confidential lecture notes
-
-## 🚢 Deployment
-
-### Docker Compose (Single Host)
-```bash
-docker compose up -d
-npm install
-npm run ingest
-npm start
-```
-
-### Production Hardening
-1. Use secrets manager for `GEMINI_API_KEY` instead of `.env`
-2. Add Redis authentication: update `docker-compose.yml` with password
-3. Use read-only volumes: `docker run -v /notes:/app/lecture_notes:ro`
-4. Set resource limits: `docker compose up -d --cpus="2" --memory="2g"`
-
-## 📝 Example Interaction
+GitHub Actions runs the tests with Redis, and fails if search quality on the held-out questions drops below 70%.
 
 ```
-🎓 AI Study Helper Agent Started
-Type your questions about lecture material. Type "exit" to quit.
-
-You: What is supervised learning?
-
-🔍 Retrieving relevant lecture notes...
-Found 3 relevant chunks:
-  1. (match: 85.5%) sample-ml-lecture.txt:chunk_5
-  2. (match: 72.3%) sample-ml-lecture.txt:chunk_8
-  3. (match: 61.2%) sample-ml-lecture.txt:chunk_12
-
-🧠 Reasoning and generating response...
-
-Agent: Based on your lecture notes, supervised learning is a machine learning approach where the model learns from labeled training data. The lecture notes explain that it involves:
-- Input features and corresponding target outputs
-- Training on examples where the correct answer is known
-- Minimizing prediction error through optimization
-
-The lecture specifically mentions two main categories: regression (continuous outputs) and classification (discrete categories).
-
-[Source 1: sample-ml-lecture.txt:chunk_5]
-[Source 2: sample-ml-lecture.txt:chunk_8]
-
-============================================================
-
-You: exit
-
-👋 Goodbye!
+default/
+  index.js          chat in the terminal
+  rag-ingest.js     indexing command
+  src/              extract, chunk, embed, store, retrieve, answer
+  test/             tests
+  eval/             question set and search quality script
+  lecture_notes/    your notes
 ```
 
-## 🤝 Contributing
+## Troubleshooting
 
-1. Fork the repo
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Commit changes: `git commit -m "Add your feature"`
-4. Push: `git push origin feature/your-feature`
-5. Open a Pull Request
+- **"Cannot reach Redis"**: run `docker compose up -d` in `default/`.
+- **"No notes have been ingested yet"**: run `npm run ingest`.
+- **"no text found"** for a PDF: it is probably a scan. Run it through OCR first.
+- **It refuses a question your notes do cover**: ask it closer to the wording in your notes, or lower `MIN_SIMILARITY`.
+- **See the question history**: `docker exec study-helper-redis redis-cli lrange agent_history 0 -1`
 
-## 📄 License
+## Ideas for later
 
-MIT License — see LICENSE file for details
+- Read images and diagrams in slides
+- Web interface
+- Export the question history to Markdown
 
-## 📞 Support
+## License
 
-- **Issues**: [GitHub Issues](https://github.com/AbdulMuhaiminKhan/study-helper-agent/issues)
-- **API Docs**: [Google Generative AI](https://ai.google.dev/docs)
-- **Redis Docs**: [redis.io](https://redis.io/docs/)
-
-## 🎯 Future Enhancements
-
-- [ ] Vector embeddings (Gemini Embeddings API instead of text similarity)
-- [ ] Multi-modal support (images, diagrams in lectures)
-- [ ] Web UI (Next.js frontend)
-- [ ] Semantic caching (improve response speed)
-- [ ] Fine-tuned Gemini model for domain knowledge
-- [ ] Export interaction history to PDF/markdown
-- [ ] Batch question processing
+MIT, see [LICENSE](LICENSE).
 
 ---
 
