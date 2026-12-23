@@ -1,0 +1,29 @@
+A network is easier to reason about in layers. The link layer moves frames between two machines on the same network, such as your laptop and the Wi-Fi router. The internet layer, IP, moves packets across many networks. The transport layer, usually TCP or UDP, connects two programs. The application layer is where protocols such as HTTP and DNS live.
+
+Each layer only talks to the one directly below it. That is why a web browser works the same way over Wi-Fi, a cable or a phone connection: it never sees which one is used.
+
+People remember names, but packets need IP addresses. The Domain Name System, DNS, turns a name such as example.org into an address. Your computer asks a resolver, which is often run by your internet provider. If the resolver doesn't know the answer, it asks a root server, then the server responsible for .org, then the server responsible for example.org.
+
+Every DNS answer has a time to live. Until it runs out, the resolver may reuse the answer without asking again. This caching makes most lookups fast, but it also means that a changed address can take hours to reach everyone.
+
+TCP starts with a three-way handshake. The client sends SYN, the server replies with SYN-ACK, and the client answers with ACK. No data can be delivered to the program until this is finished, so a new connection costs one full round trip before anything useful happens.
+
+TCP numbers every byte it sends. The receiver confirms what has arrived, and the sender repeats whatever was not confirmed in time. The program on the other side therefore sees a complete stream in the right order, even when packets are lost or overtake each other on the way.
+
+UDP does none of this. It sends single datagrams, with no handshake, no order and no repeats. Video calls and games often use it, because a late packet is worth less to them than a missing one.
+
+A sender that transmits as fast as it can would fill the queues in the routers along the way. TCP avoids this with congestion control. It starts with a small congestion window and doubles it every round trip, which is called slow start. When a packet is lost, it takes this as a sign of congestion and shrinks the window again.
+
+Flow control is a different mechanism. It protects the receiver, not the network. The receiver announces how much free buffer space it has, and the sender never has more unconfirmed data on the way than that.
+
+HTTPS is HTTP sent through an encrypted TLS connection. During the TLS handshake the server shows a certificate. The browser checks that the certificate belongs to the name in the address bar, that it has not expired, and that it was signed by an authority the browser trusts.
+
+After the handshake both sides share a secret key. Someone on the same Wi-Fi can still see which address you connect to and how much data flows, but not which page you read or what you type.
+
+HTTP is a request and response protocol. The browser asks for a path with a method such as GET or POST, and the server answers with a status code. Codes from 200 to 299 mean success, 300 to 399 redirect you, 400 to 499 mean the request was wrong, and 500 to 599 mean the server failed.
+
+HTTP itself remembers nothing between two requests. A shop that needs to know who you are gives your browser a cookie, and the browser sends it back with every later request.
+
+Latency is the time one packet needs to travel. Bandwidth is how much data can pass per second. Small pages are limited by latency, because most of the time is spent waiting for round trips. A faster contract does not help much there. Large downloads are limited by bandwidth.
+
+Two common remedies are to reuse one connection for many files and to keep copies of files close to the reader. The second is what a content delivery network does.

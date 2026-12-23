@@ -15,6 +15,8 @@
   Semantic search finds the right passages, <b>Google Gemini</b> answers from them. If your notes don't cover it, it is told to say so.
 </p>
 
+<p align="center"><b><a href="https://abdulmuhaiminkhan.github.io/study-helper-agent/">Try the search in your browser</a></b></p>
+
 ## What it does
 
 - Reads PDF, TXT and Markdown notes and splits them into overlapping passages.
@@ -104,6 +106,7 @@ npm test                                              # no key, network or Redis
 TEST_REDIS_URL=redis://localhost:6379 npm test        # also tests Redis storage, using and clearing database 15
 npm run eval                                          # search quality
 npm run dev                                           # restart on file changes
+npm run site                                          # rebuild the data for the demo page in docs/
 ```
 
 GitHub Actions runs the tests with Redis, and fails if search quality on the held-out questions drops below 70%.
@@ -116,6 +119,9 @@ default/
   test/             tests
   eval/             question set and search quality script
   lecture_notes/    your notes
+  scripts/          builds the demo page's data
+docs/               the demo page
+site/notes/         sample notes for the demo page
 ```
 
 ## Troubleshooting
@@ -129,7 +135,7 @@ default/
 ## Ideas for later
 
 - Read images and diagrams in slides
-- Web interface
+- A web interface with written answers (the [demo page](https://abdulmuhaiminkhan.github.io/study-helper-agent/) covers the search only)
 - Export the question history to Markdown
 
 ## License
