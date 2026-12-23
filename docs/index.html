@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Helper: ask your lecture notes a question</title>
+<meta name="description" content="Search lecture notes by meaning. Ask a question and see the passage that answers it, marked. Runs in your browser.">
+<meta property="og:title" content="Study Helper">
+<meta property="og:description" content="Ask your lecture notes a question and see the passage that answers it.">
+<meta property="og:image" content="https://abdulmuhaiminkhan.github.io/study-helper-agent/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#dfe7ea">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="./">Study Helper</a>
+  <a href="https://github.com/AbdulMuhaiminKhan/study-helper-agent">Code on GitHub</a>
+</header>
+
+<main>
+  <section class="ask" aria-labelledby="h">
+    <h1 id="h">Ask your notes a question</h1>
+    <p class="lead">It finds the passage that answers you, even when you use different words.</p>
+    <form id="form">
+      <label for="q">Your question</label>
+      <div class="row">
+        <input id="q" name="q" autocomplete="off" maxlength="300" required>
+        <button type="submit">Find it</button>
+      </div>
+    </form>
+    <div class="try">
+      <p id="try-label">Or try one of these</p>
+      <ul id="presets" aria-labelledby="try-label"></ul>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section class="sheets" aria-label="Passages found">
+    <div id="verdict" aria-live="polite"></div>
+    <ol id="results"></ol>
+    <noscript><p>The search needs JavaScript.</p></noscript>
+  </section>
+
+  <section class="own" aria-labelledby="own-h">
+    <div>
+      <h2 id="own-h">Use your own notes</h2>
+      <p>Your notes stay in this browser tab. The first time, it downloads a search model of about 50 MB.</p>
+    </div>
+    <form id="own-form">
+      <label for="own">Paste your notes in English</label>
+      <textarea id="own" rows="7" maxlength="60000"></textarea>
+      <div class="row">
+        <button type="submit">Search these notes</button>
+        <label class="file">Open a text file<input id="file" type="file" accept=".txt,.md,text/plain"></label>
+        <button type="button" id="reset" class="plain" hidden>Back to the sample notes</button>
+      </div>
+      <p id="own-status" role="status"></p>
+    </form>
+  </section>
+
+  <section class="tested" aria-labelledby="t-h">
+    <h2 id="t-h">How often does it find the answer?</h2>
+    <p>I tested search on 30 questions about a machine learning book and a lecture. None of them were used for tuning. Each square is one question.</p>
+    <div class="squares">
+      <figure><div class="grid" data-hit="1"></div><figcaption><b>1 of 30</b> with version 1, which counted shared words</figcaption></figure>
+      <figure><div class="grid" data-hit="24"></div><figcaption><b>24 of 30</b> with search by meaning, answer in the top five passages</figcaption></figure>
+    </div>
+    <p class="note">It is a small test and covers search only. I haven’t measured the quality of the written answers. It also doesn’t always notice when your notes have no answer: it stopped 8 of 16 such questions by itself.</p>
+  </section>
+
+  <section class="full" aria-labelledby="f-h">
+    <h2 id="f-h">What the full app adds</h2>
+    <p>The app runs in your terminal. It reads PDFs, sends the best five passages to Google Gemini, and Gemini writes an answer that cites file and page. When the notes don’t cover the question, it is told to say so. You need a free Gemini key, so this page stops at the passages.</p>
+    <p><a href="https://github.com/AbdulMuhaiminKhan/study-helper-agent#quick-start">Set it up on your computer</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Made by <a href="https://abdulmuhaiminkhan.github.io/portfolio/">Abdul Muhaimin Khan</a> in Berlin</p>
+</footer>
+<script type="module" src="page.js"></script>
+</body>
+</html>
